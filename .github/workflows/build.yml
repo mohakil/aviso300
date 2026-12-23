@@ -7,7 +7,12 @@ permissions:
   contents: write
 jobs:
   ipa:
-    runs-on: macos-latest
+    # Varios tipos de Mac: a veces GitHub no tiene libres de alguno.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-15-intel, macos-15, macos-26]
+    runs-on: ${{ matrix.mac }}
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -25,5 +30,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete ultima --yes --cleanup-tag || true
-          gh release create ultima Aviso300.ipa --title "Aviso 300" --notes "Archivo para instalar en el iPhone." --target "$GITHUB_SHA"
+          gh release view ultima >/dev/null 2>&1 || gh release create ultima --title "Aviso 300" --notes "Archivo para instalar en el iPhone." || true
+          gh release upload ultima Aviso300.ipa --clobber
