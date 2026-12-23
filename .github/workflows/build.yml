@@ -1,0 +1,29 @@
+name: Crear la app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Compilar
+        run: |
+          xcodebuild -project Aviso300.xcodeproj -scheme Aviso300 -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Empaquetar
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Aviso300.app Payload/
+          zip -qry Aviso300.ipa Payload
+      - name: Publicar la descarga
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ultima --yes --cleanup-tag || true
+          gh release create ultima Aviso300.ipa --title "Aviso 300" --notes "Archivo para instalar en el iPhone." --target "$GITHUB_SHA"
